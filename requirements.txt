@@ -9,3 +9,7 @@ fastapi
 uvicorn
 streamlit
 pytest
+mlflow
+# MLflow
+artifacts/mlflow.db
+artifacts/mlruns/

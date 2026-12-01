@@ -1,11 +1,13 @@
-
 from pathlib import Path
 import json
-
 import joblib
 import numpy as np
 import pandas as pd
 
+
+# ============================================================
+# PROJECT PATHS
+# ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -13,25 +15,9 @@ ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 MODEL_DIR = ARTIFACTS_DIR / "models"
 
 
-with open(
-    ARTIFACTS_DIR / "feature_names.json",
-    "r"
-) as f:
-    FEATURE_NAMES = json.load(f)
-
-
-PREPROCESSOR = joblib.load(
-    ARTIFACTS_DIR / "preprocessor.joblib"
-)
-
-FINAL_RUL_MODEL = joblib.load(
-    MODEL_DIR / "predictx_final_rul_model.joblib"
-)
-
-ANOMALY_MODEL = joblib.load(
-    MODEL_DIR / "isolation_forest_anomaly.joblib"
-)
-
+# ============================================================
+# SENSOR CONFIGURATION
+# ============================================================
 
 SENSOR_COLUMNS = [
     f"sensor_{i}"
@@ -39,19 +25,167 @@ SENSOR_COLUMNS = [
 ]
 
 
+# ============================================================
+# LAZY-LOADED ARTIFACTS
+# ============================================================
+
+FEATURE_NAMES = None
+PREPROCESSOR = None
+FINAL_RUL_MODEL = None
+ANOMALY_MODEL = None
+
+
+# ============================================================
+# FEATURE NAMES
+# ============================================================
+
+def get_feature_names():
+
+    global FEATURE_NAMES
+
+    if FEATURE_NAMES is not None:
+        return FEATURE_NAMES
+
+    feature_names_path = (
+        ARTIFACTS_DIR
+        / "feature_names.json"
+    )
+
+    if feature_names_path.exists():
+
+        with open(
+            feature_names_path,
+            "r"
+        ) as file:
+
+            FEATURE_NAMES = json.load(file)
+
+    else:
+
+        FEATURE_NAMES = [
+            "cycle",
+            "setting_1",
+            "setting_2",
+            "setting_3"
+        ]
+
+        FEATURE_NAMES.extend(
+            SENSOR_COLUMNS
+        )
+
+        for sensor in SENSOR_COLUMNS:
+
+            FEATURE_NAMES.append(
+                f"{sensor}_rolling_mean"
+            )
+
+        for sensor in SENSOR_COLUMNS:
+
+            FEATURE_NAMES.append(
+                f"{sensor}_rolling_std"
+            )
+
+        for sensor in SENSOR_COLUMNS:
+
+            FEATURE_NAMES.append(
+                f"{sensor}_diff"
+            )
+
+    return FEATURE_NAMES
+
+
+# ============================================================
+# LOAD TRAINED ARTIFACTS
+# ============================================================
+
+def load_prediction_artifacts():
+
+    global PREPROCESSOR
+    global FINAL_RUL_MODEL
+    global ANOMALY_MODEL
+
+    if (
+        PREPROCESSOR is not None
+        and FINAL_RUL_MODEL is not None
+        and ANOMALY_MODEL is not None
+    ):
+
+        return
+
+    preprocessor_path = (
+        ARTIFACTS_DIR
+        / "preprocessor.joblib"
+    )
+
+    final_model_path = (
+        MODEL_DIR
+        / "predictx_final_rul_model.joblib"
+    )
+
+    anomaly_model_path = (
+        MODEL_DIR
+        / "isolation_forest_anomaly.joblib"
+    )
+
+    missing_files = [
+        path
+        for path in [
+            preprocessor_path,
+            final_model_path,
+            anomaly_model_path
+        ]
+        if not path.exists()
+    ]
+
+    if missing_files:
+
+        missing_names = [
+            str(path.relative_to(PROJECT_ROOT))
+            for path in missing_files
+        ]
+
+        raise FileNotFoundError(
+            "Required prediction artifacts are missing: "
+            + ", ".join(missing_names)
+        )
+
+    PREPROCESSOR = joblib.load(
+        preprocessor_path
+    )
+
+    FINAL_RUL_MODEL = joblib.load(
+        final_model_path
+    )
+
+    ANOMALY_MODEL = joblib.load(
+        anomaly_model_path
+    )
+
+
+# ============================================================
+# FEATURE ENGINEERING
+# ============================================================
+
 def create_prediction_features(
     input_df,
     rolling_window=5
 ):
+
     df = input_df.copy()
 
-    df = df.sort_values(
-        ["engine_id", "cycle"]
-    ).reset_index(drop=True)
+    df = (
+        df
+        .sort_values(
+            ["engine_id", "cycle"]
+        )
+        .reset_index(drop=True)
+    )
 
     for sensor in SENSOR_COLUMNS:
 
-        df[f"{sensor}_rolling_mean"] = (
+        df[
+            f"{sensor}_rolling_mean"
+        ] = (
             df
             .groupby("engine_id")[sensor]
             .transform(
@@ -62,7 +196,9 @@ def create_prediction_features(
             )
         )
 
-        df[f"{sensor}_rolling_std"] = (
+        df[
+            f"{sensor}_rolling_std"
+        ] = (
             df
             .groupby("engine_id")[sensor]
             .transform(
@@ -75,19 +211,30 @@ def create_prediction_features(
 
     for sensor in SENSOR_COLUMNS:
 
-        df[f"{sensor}_diff"] = (
+        df[
+            f"{sensor}_diff"
+        ] = (
             df
             .groupby("engine_id")[sensor]
             .diff()
         )
 
-    return df[FEATURE_NAMES].copy()
+    feature_names = get_feature_names()
 
+    return df[feature_names].copy()
+
+
+# ============================================================
+# EQUIPMENT HEALTH PREDICTION
+# ============================================================
 
 def predict_equipment_health(
     input_df,
     rul_cap=125
 ):
+
+    load_prediction_artifacts()
+
     feature_df = create_prediction_features(
         input_df
     )
@@ -96,8 +243,10 @@ def predict_equipment_health(
         feature_df
     )
 
-    rul_prediction = FINAL_RUL_MODEL.predict(
-        X_processed
+    rul_prediction = (
+        FINAL_RUL_MODEL.predict(
+            X_processed
+        )
     )
 
     rul_prediction = np.clip(
@@ -106,8 +255,10 @@ def predict_equipment_health(
         rul_cap
     )
 
-    anomaly_labels = ANOMALY_MODEL.predict(
-        X_processed
+    anomaly_labels = (
+        ANOMALY_MODEL.predict(
+            X_processed
+        )
     )
 
     anomaly_scores = (
@@ -120,28 +271,40 @@ def predict_equipment_health(
         ["engine_id", "cycle"]
     ].copy()
 
-    result["Predicted_RUL"] = rul_prediction
+    result[
+        "Predicted_RUL"
+    ] = rul_prediction
 
-    result["Anomaly_Flag"] = (
+    result[
+        "Anomaly_Flag"
+    ] = (
         anomaly_labels == -1
     ).astype(int)
 
-    result["Anomaly_Score"] = anomaly_scores
+    result[
+        "Anomaly_Score"
+    ] = anomaly_scores
 
     def classify_risk(row):
 
         if row["Predicted_RUL"] <= 20:
+
             return "Critical"
 
-        if (
+        elif (
             row["Predicted_RUL"] <= 50
             or row["Anomaly_Flag"] == 1
         ):
+
             return "Warning"
 
-        return "Healthy"
+        else:
 
-    result["Risk_Level"] = result.apply(
+            return "Healthy"
+
+    result[
+        "Risk_Level"
+    ] = result.apply(
         classify_risk,
         axis=1
     )

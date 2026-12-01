@@ -10,3 +10,4 @@ uvicorn
 streamlit
 pytest
 mlflow
+httpx2

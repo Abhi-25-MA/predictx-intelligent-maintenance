@@ -19,8 +19,11 @@ data/raw/*
 data/processed/*
 !data/processed/README.md
 
-# Keep lightweight preprocessing artifacts
+# Keep lightweight artifacts
 artifacts/*.json
+
+# Keep final model metadata tracked
+!artifacts/final_model_metadata.json
 
 # Ignore serialized model/preprocessing binaries
 artifacts/*.joblib

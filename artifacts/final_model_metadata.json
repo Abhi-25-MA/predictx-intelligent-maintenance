@@ -1,0 +1,10 @@
+{
+    "selected_model": "Random Forest",
+    "selection_metric": "MAE",
+    "reason": "Lowest validation MAE among evaluated RUL models",
+    "validation_strategy": "Engine-level split",
+    "models_evaluated": [
+        "Random Forest",
+        "XGBoost"
+    ]
+}

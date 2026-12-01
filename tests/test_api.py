@@ -86,3 +86,50 @@ def test_prediction_response_fields():
 
     for field in expected_fields:
         assert field in prediction
+
+def test_model_info_endpoint():
+
+    response = client.get(
+        "/model-info"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["project"] == "PredictX"
+    assert data["model_type"] == "Random Forest"
+    assert data["anomaly_detection"] == "Isolation Forest"
+    assert data["feature_count"] == 88
+    assert data["rul_cap"] == 125
+
+
+def test_empty_prediction_request():
+
+    response = client.post(
+        "/predict",
+        json={
+            "records": []
+        }
+    )
+
+    assert response.status_code == 400
+
+
+def test_prediction_request_limit():
+
+    record = create_sample_record()
+
+    records = [
+        record
+        for _ in range(501)
+    ]
+
+    response = client.post(
+        "/predict",
+        json={
+            "records": records
+        }
+    )
+
+    assert response.status_code == 400

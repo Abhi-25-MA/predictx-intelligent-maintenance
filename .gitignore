@@ -1,3 +1,7 @@
+# ==========================================
+# PredictX - Git Ignore
+# ==========================================
+
 # Python
 __pycache__/
 *.py[cod]
@@ -11,30 +15,74 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
+# ==========================================
+# Data
+# ==========================================
+
 # Raw data
 data/raw/*
 !data/raw/README.md
 
-# Processed data
+# Keep NASA C-MAPSS FD001 test data required by
+# the Dockerized Streamlit dashboard
+!data/raw/CMAPSSData/
+!data/raw/CMAPSSData/test_FD001.txt
+
+# Processed/generated data
 data/processed/*
 !data/processed/README.md
 
-# Keep lightweight artifacts
+# ML Artifacts
+# ==========================================
+
+# Keep lightweight JSON metadata
 artifacts/*.json
 
 # Keep final model metadata tracked
 !artifacts/final_model_metadata.json
 
 # Ignore serialized model/preprocessing binaries
+artifacts/models/
 artifacts/*.joblib
 artifacts/*.pkl
 artifacts/*.pt
 artifacts/*.pth
 
-# Environment variables
+# MLflow database and generated tracking data
+artifacts/mlflow.db
+artifacts/mlruns/
+mlruns/
+
+# Monitoring generated files
+artifacts/monitoring/
+
+# ==========================================
+# Environment / Secrets
+# ==========================================
+
 .env
 .env.*
 
-# Operating system
+# ==========================================
+# Operating System
+# ==========================================
+
 .DS_Store
 Thumbs.db
+
+# ==========================================
+# Testing / Development
+# ==========================================
+
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# IDE / Editors
+# ==========================================
+
+.vscode/
+.idea/
+*.swp
+*.swo

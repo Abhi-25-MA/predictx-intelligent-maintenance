@@ -215,7 +215,31 @@ SHAP analysis is intended to improve model interpretability rather than treating
 
 ## API
 
-PredictX exposes a FastAPI REST API.
+PredictX exposes a REST API built with **FastAPI** for equipment health prediction and prediction-history management.
+
+### Example
+
+The `/predict` endpoint accepts sensor data and returns:
+
+- Predicted RUL
+- Anomaly flag
+- Anomaly score
+- Risk level
+
+Prediction results are automatically stored in PostgreSQL and can be retrieved using:
+
+`GET /predictions`
+
+Example response:
+
+```json
+{
+  "engine_id": 1,
+  "cycle": 10,
+  "predicted_rul": 124.79,
+  "anomaly_flag": 0,
+  "risk_level": "Healthy"
+}
 
 ### Available Endpoints
 
@@ -227,11 +251,12 @@ PredictX exposes a FastAPI REST API.
 | POST | `/predict` | Generate equipment predictions |
 | GET | `/predictions` | Retrieve prediction history |
 
-Interactive API documentation is available through FastAPI Swagger UI when running locally:
+### Interactive Documentation
+
+When running locally, interactive Swagger documentation is available at:
 
 ```text
 http://localhost:8000/docs
-```
 
 ---
 

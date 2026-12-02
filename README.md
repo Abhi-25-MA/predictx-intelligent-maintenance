@@ -280,6 +280,8 @@ This allows predictions generated through the API to be retained and queried lat
 
 ## Dashboard
 
+![PredictX Dashboard](docs/screenshots/dashboard.webp)
+
 PredictX includes a **Streamlit dashboard** for interacting with the predictive maintenance system.
 
 The dashboard is designed to provide visibility into:
@@ -296,7 +298,13 @@ When running locally:
 ```text
 http://localhost:8501
 ```
+### API Documentation
 
+![PredictX FastAPI Swagger](docs/screenshots/api-swagger.webp)
+
+### Prediction History
+
+![PredictX PostgreSQL Prediction History](docs/screenshots/prediction-history.png)
 ---
 
 ## Docker Deployment

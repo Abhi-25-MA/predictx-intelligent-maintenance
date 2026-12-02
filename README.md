@@ -149,8 +149,13 @@ Evaluation was performed on the validation split created from the FD001 training
 | RMSE | **15.1271** |
 | R² | **0.8685** |
 
-The RUL target was capped at **125 cycles** during modelling.
+The Random Forest model was selected as the final RUL prediction model based on the validation results obtained during model comparison.
 
+An MAE of 10.0526 means that the model's predicted RUL differs from the actual RUL by approximately 10.05 operating cycles on average in the validation experiment.
+
+The R² score of 0.8685 indicates that the model explains approximately 86.85% of the variance in the validation target under the current experimental setup.
+
+The RUL target was capped at **125 cycles** during modelling.
 ---
 
 ## Feature Engineering

@@ -1,5 +1,7 @@
-from pydantic import BaseModel, Field
+from datetime import datetime
 from typing import List
+
+from pydantic import BaseModel, Field
 
 
 class SensorRecord(BaseModel):
@@ -48,3 +50,18 @@ class PredictionResult(BaseModel):
 
 class PredictionResponse(BaseModel):
     predictions: List[PredictionResult]
+
+
+class PredictionHistoryItem(BaseModel):
+    id: int
+    engine_id: int
+    cycle: int
+    predicted_rul: float
+    anomaly_flag: int
+    anomaly_score: float
+    risk_level: str
+    created_at: datetime
+
+
+class PredictionHistoryResponse(BaseModel):
+    predictions: List[PredictionHistoryItem]

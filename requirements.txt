@@ -11,3 +11,5 @@ streamlit
 pytest
 mlflow
 httpx2
+sqlalchemy
+psycopg2-binary

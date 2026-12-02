@@ -10,6 +10,13 @@ services:
     ports:
       - "8000:8000"
 
+    environment:
+      DATABASE_URL: postgresql+psycopg2://predictx:predictx_password@postgres:5432/predictx_db
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
     restart: unless-stopped
 
 
@@ -24,6 +31,40 @@ services:
       - "8501:8501"
 
     depends_on:
-      - api
+      api:
+        condition: service_started
 
     restart: unless-stopped
+
+
+  postgres:
+    image: postgres:16
+
+    container_name: predictx-postgres
+
+    environment:
+      POSTGRES_DB: predictx_db
+      POSTGRES_USER: predictx
+      POSTGRES_PASSWORD: predictx_password
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - predictx_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U predictx -d predictx_db"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+
+volumes:
+  predictx_postgres_data:

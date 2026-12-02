@@ -7,13 +7,17 @@ __pycache__/
 .git/
 .gitignore
 
-data/raw/
+data/raw/*
+!data/raw/CMAPSSData/
+!data/raw/CMAPSSData/test_FD001.txt
+
 data/processed/
 
 notebooks/
-*.ipynb
 
+tests/
 docs/
 
-dashboard/
-tests/
+artifacts/mlflow.db
+artifacts/mlruns/
+artifacts/monitoring/

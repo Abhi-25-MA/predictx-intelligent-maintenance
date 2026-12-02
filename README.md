@@ -88,6 +88,12 @@ The dataset contains simulated turbofan engine sensor measurements collected ove
 > **Disclaimer:** NASA C-MAPSS is a simulated dataset. PredictX is currently a research and portfolio prototype and should not be interpreted as validated performance on real industrial equipment.
 
 ---
+## System Architecture
+
+![PredictX System Architecture](docs/architecture.png)
+
+---
+
 
 ## Machine Learning Pipeline
 

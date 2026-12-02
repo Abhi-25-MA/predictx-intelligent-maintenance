@@ -1,4 +1,5 @@
 # PredictX – Intelligent Predictive Maintenance
+> An Explainable AI Platform for Predicting Equipment Failure
 
 **PredictX** is an end-to-end predictive maintenance platform that uses machine learning and sensor data to estimate equipment **Remaining Useful Life (RUL)**, detect abnormal operating behaviour, assess equipment risk, and provide prediction insights through a REST API and interactive dashboard.
 

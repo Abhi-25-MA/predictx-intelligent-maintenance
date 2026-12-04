@@ -1,5 +1,6 @@
 # PredictX – Intelligent Predictive Maintenance
 > An Explainable AI Platform for Predicting Equipment Failure
+
 🚀 **Live Demo:** https://predictx-intelligent-maintenance-zcjkwg3dcbmhfn63hvbmqr.streamlit.app
 
 💻 **GitHub Repository:** https://github.com/Abhi-25-MA/predictx-intelligent-maintenance

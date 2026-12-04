@@ -1,8 +1,11 @@
+
 from pathlib import Path
+import json
 import joblib
 import numpy as np
 import pandas as pd
 from huggingface_hub import hf_hub_download
+
 
 # ============================================================
 # PROJECT PATHS
@@ -46,17 +49,12 @@ def get_feature_names():
         return FEATURE_NAMES
 
     feature_names_path = (
-        ARTIFACTS_DIR
-        / "feature_names.json"
+        ARTIFACTS_DIR / "feature_names.json"
     )
 
     if feature_names_path.exists():
 
-        with open(
-            feature_names_path,
-            "r"
-        ) as file:
-
+        with open(feature_names_path, "r") as file:
             FEATURE_NAMES = json.load(file)
 
     else:
@@ -68,24 +66,19 @@ def get_feature_names():
             "setting_3"
         ]
 
-        FEATURE_NAMES.extend(
-            SENSOR_COLUMNS
-        )
+        FEATURE_NAMES.extend(SENSOR_COLUMNS)
 
         for sensor in SENSOR_COLUMNS:
-
             FEATURE_NAMES.append(
                 f"{sensor}_rolling_mean"
             )
 
         for sensor in SENSOR_COLUMNS:
-
             FEATURE_NAMES.append(
                 f"{sensor}_rolling_std"
             )
 
         for sensor in SENSOR_COLUMNS:
-
             FEATURE_NAMES.append(
                 f"{sensor}_diff"
             )
@@ -111,28 +104,26 @@ def load_prediction_artifacts():
         return
 
     preprocessor_path = (
-        ARTIFACTS_DIR
-        / "preprocessor.joblib"
+        ARTIFACTS_DIR / "preprocessor.joblib"
     )
 
     final_model_path = (
-        MODEL_DIR
-        / "predictx_final_rul_model.joblib"
+        MODEL_DIR / "predictx_final_rul_model.joblib"
     )
 
     anomaly_model_path = (
-        MODEL_DIR
-        / "isolation_forest_anomaly.joblib"
+        MODEL_DIR / "isolation_forest_anomaly.joblib"
     )
 
-    # Preprocessor must exist locally
+    # Check local preprocessor
     if not preprocessor_path.exists():
+
         raise FileNotFoundError(
-            "Required prediction artifact is missing: "
+            "Required artifact is missing: "
             "artifacts/preprocessor.joblib"
         )
 
-    # Download large models from Hugging Face if not available locally
+    # Download final RUL model if not available locally
     if not final_model_path.exists():
 
         final_model_path = Path(
@@ -142,6 +133,7 @@ def load_prediction_artifacts():
             )
         )
 
+    # Download anomaly model if not available locally
     if not anomaly_model_path.exists():
 
         anomaly_model_path = Path(
@@ -241,14 +233,38 @@ def predict_equipment_health(
         input_df
     )
 
+    # Match the exact feature order used during training
+    expected_features = getattr(
+        PREPROCESSOR,
+        "feature_names_in_",
+        None
+    )
+
+    if expected_features is not None:
+
+        missing_features = (
+            set(expected_features)
+            - set(feature_df.columns)
+        )
+
+        if missing_features:
+
+            raise ValueError(
+                "Missing required features: "
+                f"{sorted(missing_features)}"
+            )
+
+        feature_df = feature_df.loc[
+            :, expected_features
+        ]
+
     X_processed = PREPROCESSOR.transform(
         feature_df
     )
 
-    rul_prediction = (
-        FINAL_RUL_MODEL.predict(
-            X_processed
-        )
+    # RUL prediction
+    rul_prediction = FINAL_RUL_MODEL.predict(
+        X_processed
     )
 
     rul_prediction = np.clip(
@@ -257,10 +273,9 @@ def predict_equipment_health(
         rul_cap
     )
 
-    anomaly_labels = (
-        ANOMALY_MODEL.predict(
-            X_processed
-        )
+    # Anomaly detection
+    anomaly_labels = ANOMALY_MODEL.predict(
+        X_processed
     )
 
     anomaly_scores = (
@@ -269,44 +284,35 @@ def predict_equipment_health(
         )
     )
 
+    # Build prediction results
     result = input_df[
         ["engine_id", "cycle"]
     ].copy()
 
-    result[
-        "Predicted_RUL"
-    ] = rul_prediction
+    result["Predicted_RUL"] = rul_prediction
 
-    result[
-        "Anomaly_Flag"
-    ] = (
+    result["Anomaly_Flag"] = (
         anomaly_labels == -1
     ).astype(int)
 
-    result[
-        "Anomaly_Score"
-    ] = anomaly_scores
+    result["Anomaly_Score"] = anomaly_scores
 
+    # Risk classification
     def classify_risk(row):
 
         if row["Predicted_RUL"] <= 20:
-
             return "Critical"
 
         elif (
             row["Predicted_RUL"] <= 50
             or row["Anomaly_Flag"] == 1
         ):
-
             return "Warning"
 
         else:
-
             return "Healthy"
 
-    result[
-        "Risk_Level"
-    ] = result.apply(
+    result["Risk_Level"] = result.apply(
         classify_risk,
         axis=1
     )

@@ -14,3 +14,4 @@ httpx2
 sqlalchemy
 psycopg2-binary
 huggingface_hub
+opentelemetry-api<1.46

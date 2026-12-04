@@ -1,9 +1,8 @@
 from pathlib import Path
-import json
 import joblib
 import numpy as np
 import pandas as pd
-
+from huggingface_hub import hf_hub_download
 
 # ============================================================
 # PROJECT PATHS
@@ -109,7 +108,6 @@ def load_prediction_artifacts():
         and FINAL_RUL_MODEL is not None
         and ANOMALY_MODEL is not None
     ):
-
         return
 
     preprocessor_path = (
@@ -127,26 +125,30 @@ def load_prediction_artifacts():
         / "isolation_forest_anomaly.joblib"
     )
 
-    missing_files = [
-        path
-        for path in [
-            preprocessor_path,
-            final_model_path,
-            anomaly_model_path
-        ]
-        if not path.exists()
-    ]
-
-    if missing_files:
-
-        missing_names = [
-            str(path.relative_to(PROJECT_ROOT))
-            for path in missing_files
-        ]
-
+    # Preprocessor must exist locally
+    if not preprocessor_path.exists():
         raise FileNotFoundError(
-            "Required prediction artifacts are missing: "
-            + ", ".join(missing_names)
+            "Required prediction artifact is missing: "
+            "artifacts/preprocessor.joblib"
+        )
+
+    # Download large models from Hugging Face if not available locally
+    if not final_model_path.exists():
+
+        final_model_path = Path(
+            hf_hub_download(
+                repo_id="tulip27/predictx-rul-model",
+                filename="predictx_final_rul_model.joblib"
+            )
+        )
+
+    if not anomaly_model_path.exists():
+
+        anomaly_model_path = Path(
+            hf_hub_download(
+                repo_id="tulip27/predictx-rul-model",
+                filename="isolation_forest_anomaly.joblib"
+            )
         )
 
     PREPROCESSOR = joblib.load(
